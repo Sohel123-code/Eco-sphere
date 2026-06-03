@@ -1,0 +1,473 @@
+/* ==========================================================================
+   Reports Module Styling
+   ========================================================================== */
+
+.reports {
+    min-height: 100vh;
+    padding-top: calc(var(--topbar-height) + 40px);
+    padding-bottom: 80px;
+    background-color: var(--color-white);
+}
+
+/* Form Styles */
+.reports__form {
+    display: flex;
+    gap: 16px;
+    max-width: 600px;
+    margin-bottom: 40px;
+}
+
+.reports__input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    border: 1px solid var(--color-border);
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-alt);
+    color: var(--color-text-secondary);
+}
+
+.reports__input-wrap:focus-within {
+    border-color: var(--color-primary);
+    background: var(--color-white);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+.reports__input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--color-text);
+}
+
+.reports__submit-btn {
+    background: var(--color-primary);
+    color: var(--color-white);
+    font-weight: 700;
+    padding: 14px 28px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    transition: all var(--transition-fast);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+    white-space: nowrap;
+}
+
+.reports__submit-btn:hover {
+    background: var(--color-primary-dark);
+    transform: translateY(-1px);
+}
+
+.reports__error {
+    background: rgba(239, 68, 68, 0.08);
+    color: var(--color-danger);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 20px;
+    border-radius: var(--radius-md);
+    margin-bottom: 30px;
+    border-left: 4px solid var(--color-danger);
+    display: inline-block;
+}
+
+/* Compilation Loader Styles */
+.compiler-progress {
+    background: var(--color-bg-alt);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 48px;
+    text-align: center;
+    max-width: 600px;
+    margin: 40px auto;
+    box-shadow: var(--shadow-sm);
+    animation: fadeInUp 0.4s ease;
+}
+
+.compiler-progress__spinner-wrap {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 24px;
+}
+
+.compiler-progress__spinner {
+    width: 100%;
+    height: 100%;
+    border: 3.5px solid var(--color-border);
+    border-top: 3.5px solid var(--color-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.compiler-progress__pulse {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--color-primary);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.9); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+.compiler-progress__title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 8px;
+}
+
+.compiler-progress__step {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+}
+
+.compiler-progress__description {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    font-weight: 500;
+    margin-bottom: 24px;
+}
+
+.compiler-progress__bar-wrap {
+    width: 100%;
+    height: 6px;
+    background: var(--color-border);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.compiler-progress__bar {
+    height: 100%;
+    background: var(--color-primary);
+    transition: width var(--transition-base);
+}
+
+/* Document Styles */
+.report-doc {
+    background: var(--color-white);
+    border: 1px solid var(--color-text);
+    border-radius: 4px;
+    padding: 60px 48px;
+    max-width: 850px;
+    margin: 40px auto 0;
+    box-shadow: var(--shadow-xl);
+    color: #1a1a1a;
+    font-family: Georgia, 'Times New Roman', serif;
+    animation: fadeInUp 0.5s ease;
+}
+
+.report-doc__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #1a1a1a;
+    padding-bottom: 16px;
+    margin-bottom: 30px;
+    font-family: var(--font-family);
+    font-size: 12px;
+}
+
+.report-doc__brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.report-doc__logo {
+    width: 24px;
+    height: 24px;
+}
+
+.report-doc__meta {
+    text-align: right;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+}
+
+.report-doc__title-block {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.report-doc__title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.report-doc__subtitle {
+    font-size: 18px;
+    font-weight: 500;
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+.report-doc__section {
+    margin-bottom: 32px;
+}
+
+.report-doc__section-title {
+    font-family: var(--font-family);
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 800;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+}
+
+.report-doc__paragraph {
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 16px;
+}
+
+/* Meteorological Table styling */
+.report-doc__metrics-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 16px;
+}
+
+.report-doc__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-family);
+    font-size: 13px;
+    text-align: left;
+}
+
+.report-doc__table th {
+    background: #f4f6f8;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 1px solid #e0e0e0;
+}
+
+.report-doc__table td {
+    padding: 12px 14px;
+    border: 1px solid #e0e0e0;
+}
+
+.threat-danger {
+    color: var(--color-danger);
+    font-weight: 700;
+}
+
+.threat-warning {
+    color: var(--color-warning);
+    font-weight: 700;
+}
+
+.threat-normal {
+    color: var(--color-success);
+    font-weight: 700;
+}
+
+/* Risk Progress Bars */
+.report-doc__risk-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.risk-bar {
+    font-family: var(--font-family);
+}
+
+.risk-bar__info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.risk-bar__track {
+    width: 100%;
+    height: 8px;
+    background: #f0f0f0;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.risk-bar__fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+}
+
+/* Accordion log details */
+.report-doc__accordion {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.agent-log-item {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-bg-alt);
+    font-family: var(--font-family);
+}
+
+.agent-log-item__btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--color-text);
+    background: var(--color-white);
+    border-bottom: 1px solid transparent;
+    transition: all var(--transition-fast);
+}
+
+.agent-log-item.open .agent-log-item__btn {
+    border-bottom-color: var(--color-border);
+    background: var(--color-primary-subtle);
+    color: var(--color-primary-dark);
+}
+
+.agent-log-item__btn:hover {
+    background: var(--color-bg-alt);
+}
+
+.chevron {
+    transition: transform var(--transition-fast);
+}
+
+.chevron.rotated {
+    transform: rotate(180deg);
+}
+
+.agent-log-item__content {
+    padding: 16px 20px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+    background: var(--color-bg-alt);
+}
+
+/* Recommendations Column layout */
+.report-doc__rec-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+}
+
+.report-doc__rec-col h4 {
+    font-family: var(--font-family);
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    color: var(--color-text);
+}
+
+.report-doc__rec-col ul {
+    margin-left: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.report-doc__rec-col li {
+    margin-bottom: 8px;
+}
+
+/* Report Footer details */
+.report-doc__footer {
+    border-top: 1px dashed #1a1a1a;
+    padding-top: 24px;
+    margin-top: 40px;
+    font-family: var(--font-family);
+    font-size: 12px;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+/* PRINT MEDIA STYLING */
+@media print {
+    body {
+        background-color: #fff !important;
+        color: #000 !important;
+        font-size: 12pt !important;
+    }
+
+    .hide-on-print {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+    }
+
+    .report-doc {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        color: #000 !important;
+    }
+
+    .report-doc__header {
+        border-bottom-color: #000 !important;
+    }
+
+    .report-doc__title-block {
+        margin-bottom: 20px !important;
+    }
+
+    .report-doc__section-title {
+        border-bottom-color: #000 !important;
+    }
+
+    .report-doc__table th,
+    .report-doc__table td {
+        border-color: #000 !important;
+    }
+
+    .risk-bar__track {
+        border: 1px solid #000 !important;
+        background: #fff !important;
+    }
+
+    .risk-bar__fill {
+        background: #000 !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .report-doc {
+        padding: 40px 24px;
+    }
+    .report-doc__rec-columns {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    .reports__form {
+        flex-direction: column;
+    }
+}
