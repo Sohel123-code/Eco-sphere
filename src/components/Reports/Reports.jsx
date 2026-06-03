@@ -12,6 +12,129 @@ const AGENT_PHASES = [
     { name: 'Report Agent', task: 'Synthesizing final document sections and generating unique validation payload...' },
 ];
 
+/**
+ * Helper to parse clean markdown formatting into structured HTML
+ */
+function parseMarkdownToHTML(text) {
+    if (!text) return '';
+    
+    // 1. Clean up separator lines like ============ or ------------ and replace with <hr />
+    let cleanText = text.replace(/^[=\-\s\u2014\u2015]{4,}/gm, '<hr />');
+    
+    // 2. Headings: ### Header -> <h4>Header</h4>, ## Header -> <h3>Header</h3>
+    cleanText = cleanText.replace(/^###\s+(.*?)$/gm, '<h4>$1</h4>');
+    cleanText = cleanText.replace(/^##\s+(.*?)$/gm, '<h3>$1</h3>');
+    cleanText = cleanText.replace(/^#\s+(.*?)$/gm, '<h2>$1</h2>');
+    
+    // 3. Bold inline tags: **text** -> <strong>text</strong>
+    cleanText = cleanText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    
+    const lines = cleanText.split('\n');
+    const htmlResult = [];
+    let inList = false;
+    let inOrderedList = false;
+    
+    for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            continue;
+        }
+        
+        // Bullet point detection: starts with * or - followed by space, or bold, or strong tag
+        // Matches: '* ', '- ', '***', '-**', '*<strong>', '-<strong>'
+        const isBullet = /^(\*|\-)(\s+|\*\*|<strong>)/.test(trimmed);
+        
+        // Numbered list detection: starts with a digit followed by a dot and a space
+        const isNumbered = /^\d+\.\s+/.test(trimmed);
+        
+        if (isBullet) {
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            if (!inList) {
+                htmlResult.push('<ul>');
+                inList = true;
+            }
+            // Strip the bullet indicator (* or -) and any leading space
+            const itemText = trimmed.replace(/^[\*\-](?:\s+|\*\*|<strong>)?/, (match) => {
+                if (match.includes('<strong>')) return '<strong>';
+                if (match.includes('**')) return '**';
+                return '';
+            });
+            htmlResult.push(`<li>${itemText}</li>`);
+        }
+        else if (isNumbered) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (!inOrderedList) {
+                htmlResult.push('<ol>');
+                inOrderedList = true;
+            }
+            const itemText = trimmed.replace(/^\d+\.\s+/, '');
+            htmlResult.push(`<li>${itemText}</li>`);
+        }
+        // Section titles formatted without markdown tags but underlined in text
+        else if (trimmed.length < 50 && (trimmed.includes('Condition') || trimmed.includes('Concerns') || trimmed.includes('Observations') || trimmed.includes('Analysis')) && !trimmed.startsWith('<')) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            const cleanTitle = trimmed.replace(/[\-\=\_\*]/g, '').trim();
+            if (cleanTitle) {
+                htmlResult.push(`<h3>${cleanTitle}</h3>`);
+            }
+        }
+        // Pre-formed HTML tags from steps 1 & 2 (headers or horizontal rules)
+        else if (trimmed.startsWith('<h') || trimmed.startsWith('<hr')) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            htmlResult.push(trimmed);
+        }
+        // Regular paragraphs
+        else {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            htmlResult.push(`<p>${trimmed}</p>`);
+        }
+    }
+    
+    if (inList) {
+        htmlResult.push('</ul>');
+    }
+    if (inOrderedList) {
+        htmlResult.push('</ol>');
+    }
+    
+    return htmlResult.join('');
+}
+
 export default function Reports() {
     const [city, setCity] = useState('');
     const [loading, setLoading] = useState(false);
@@ -65,19 +188,19 @@ export default function Reports() {
                 },
                 {
                     agent: 'Climate Analysis Agent (Agent 03)',
-                    thought: `Calculated current Heat Index of ${Math.round(data.main?.feels_like)}°C. Peak UV Index exposure is estimated at ${data.uvIndex?.toFixed(1) || '0.0'}. Diurnal temperature swing is currently ${Math.round(data.main?.temp_max - data.main?.temp_min)}°C. High humidity levels restrict convective cooling rate, intensifying regional warming feedback.`
+                    thought: data.agentic?.analysis || `Calculated current Heat Index of ${Math.round(data.main?.feels_like)}°C. Peak UV Index exposure is estimated at ${data.uvIndex?.toFixed(1) || '0.0'}. Diurnal temperature swing is currently ${Math.round(data.main?.temp_max - data.main?.temp_min)}°C. High humidity levels restrict convective cooling rate, intensifying regional warming feedback.`
                 },
                 {
                     agent: 'Risk Assessment Agent (Agent 04)',
-                    thought: `Calculated total vulnerability score at ${risk.score}/10. Risk Category evaluated as "${risk.level}". Active danger alerts: ${risk.risks.length > 0 ? risk.risks.join(', ') : 'None detected'}. Ground saturation risk matches storm values.`
+                    thought: data.agentic?.risk || `Calculated total vulnerability score at ${risk.score}/10. Risk Category evaluated as "${risk.level}". Active danger alerts: ${risk.risks.length > 0 ? risk.risks.join(', ') : 'None detected'}. Ground saturation risk matches storm values.`
                 },
                 {
                     agent: 'Recommendation Agent (Agent 05)',
-                    thought: `Generated 3 high-priority citizen actions and 2 municipal suggestions based on risk level. Cross-checked values against sustainable energy targets (SDG 13). Advisories compiled.`
+                    thought: data.agentic?.recommendations || `Generated 3 high-priority citizen actions and 2 municipal suggestions based on risk level. Cross-checked values against sustainable energy targets (SDG 13). Advisories compiled.`
                 },
                 {
                     agent: 'Report Agent (Agent 06)',
-                    thought: `Aggregated data from previous agents. Formatted report template with id: ${reportId}. Applied digital signatures. Output generated successfully in printer-compatible structure.`
+                    thought: data.agentic?.report || `Aggregated data from previous agents. Formatted report template with id: ${reportId}. Applied digital signatures. Output generated successfully in printer-compatible structure.`
                 }
             ];
 
@@ -95,7 +218,8 @@ export default function Reports() {
                 feelsLike: data.main?.feels_like,
                 description: data.weather[0]?.description,
                 risk,
-                agentLogs
+                agentLogs,
+                agentic: data.agentic
             });
 
         } catch (err) {
@@ -196,6 +320,14 @@ export default function Reports() {
                         <p className="report-doc__paragraph">
                             This document presents an automated climate threat evaluation compiled by the EcoSphere Multi-Agent AI system. Under active telemetry conditions in <strong>{reportData.city}</strong>, the atmospheric status indicates <strong>{reportData.description}</strong>. The composite Climate Risk Factor is currently assessed at <strong>{reportData.risk.score}/10</strong>, placing the municipality under a <strong>{reportData.risk.level} Risk Profile</strong>. Immediate local action and continuous monitoring are recommended.
                         </p>
+                        {reportData.agentic?.analysis && (
+                            <div 
+                                className="report-doc__agent-output"
+                                dangerouslySetInnerHTML={{
+                                    __html: parseMarkdownToHTML(reportData.agentic.analysis)
+                                }}
+                            />
+                        )}
                     </div>
 
                     {/* Current Meteorological State */}
@@ -275,6 +407,14 @@ export default function Reports() {
                             <RiskProgressBar label="Urban Flooding / Monsoon Overflow" score={reportData.humidity >= 80 ? 8 : 4} color="#3b82f6" />
                             <RiskProgressBar label="Air Quality & Aerosol Density" score={reportData.wind <= 2.5 ? 8 : 5} color="#06b6d4" />
                         </div>
+                        {reportData.agentic?.risk && (
+                            <div 
+                                className="report-doc__agent-output"
+                                dangerouslySetInnerHTML={{
+                                    __html: parseMarkdownToHTML(reportData.agentic.risk)
+                                }}
+                            />
+                        )}
                     </div>
 
                     {/* Agent Thought Logs (Collapsible details) */}
@@ -311,7 +451,28 @@ export default function Reports() {
                                 </ul>
                             </div>
                         </div>
+                        {reportData.agentic?.recommendations && (
+                            <div 
+                                className="report-doc__agent-output"
+                                dangerouslySetInnerHTML={{
+                                    __html: parseMarkdownToHTML(reportData.agentic.recommendations)
+                                }}
+                            />
+                        )}
                     </div>
+
+                    {/* Full Synthesized Report */}
+                    {reportData.agentic?.report && (
+                        <div className="report-doc__section">
+                            <h3 className="report-doc__section-title">6. Full Synthesized Climate Report</h3>
+                            <div 
+                                className="report-doc__agent-output report-doc__agent-output--full"
+                                dangerouslySetInnerHTML={{
+                                    __html: parseMarkdownToHTML(reportData.agentic.report)
+                                }}
+                            />
+                        </div>
+                    )}
 
                     {/* Sign-off */}
                     <div className="report-doc__footer">
@@ -363,7 +524,7 @@ function AgentLogCollapse({ title, text }) {
             </button>
             {open && (
                 <div className="agent-log-item__content">
-                    <p>{text}</p>
+                    <div dangerouslySetInnerHTML={{ __html: parseMarkdownToHTML(text) }} />
                 </div>
             )}
         </div>

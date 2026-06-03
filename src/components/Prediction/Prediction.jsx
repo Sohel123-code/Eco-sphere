@@ -49,7 +49,69 @@ const icons = {
             <path d="M12 7v4M8 16h.01M16 16h.01" />
         </svg>
     ),
+    analysisAgent: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+    ),
+    riskAgent: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+    ),
+    recommendationAgent: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+    ),
+    awarenessAgent: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+        </svg>
+    ),
+    reportAgent: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" />
+        </svg>
+    ),
 };
+
+const AGENT_CONFIG = [
+    {
+        key: 'analysis',
+        name: 'Climate Analysis Agent',
+        role: 'Environmental telemetrist analyzing comfort, humidity, and local climate vectors.',
+        iconName: 'analysisAgent'
+    },
+    {
+        key: 'risk',
+        name: 'Risk Assessment Agent',
+        role: 'Vulnerability specialist identifying heat, drought, and inundation threats.',
+        iconName: 'riskAgent'
+    },
+    {
+        key: 'recommendations',
+        name: 'Recommendation Agent',
+        role: 'Principal sustainability advisor compiling citizen, farmer, and municipal guidelines.',
+        iconName: 'recommendationAgent'
+    },
+    {
+        key: 'awareness',
+        name: 'Awareness Agent',
+        role: 'Climate science educator translating raw atmospheric telemetry into public lessons.',
+        iconName: 'awarenessAgent'
+    },
+    {
+        key: 'report',
+        name: 'Lead Synthesizer Agent',
+        role: 'Chief compiler generating structured, verified risk summaries.',
+        iconName: 'reportAgent'
+    }
+];
 
 const weatherBgs = {
     clear: 'linear-gradient(135deg, #fef9c3 0%, #fde68a 50%, #fbbf24 100%)',
@@ -71,6 +133,129 @@ const weatherTextColors = {
     fog: '#4b5563',
 };
 
+/**
+ * Helper to parse clean markdown formatting into structured HTML
+ */
+function parseMarkdownToHTML(text) {
+    if (!text) return '';
+    
+    // 1. Clean up separator lines like ============ or ------------ and replace with <hr />
+    let cleanText = text.replace(/^[=\-\s\u2014\u2015]{4,}/gm, '<hr />');
+    
+    // 2. Headings: ### Header -> <h4>Header</h4>, ## Header -> <h3>Header</h3>
+    cleanText = cleanText.replace(/^###\s+(.*?)$/gm, '<h4>$1</h4>');
+    cleanText = cleanText.replace(/^##\s+(.*?)$/gm, '<h3>$1</h3>');
+    cleanText = cleanText.replace(/^#\s+(.*?)$/gm, '<h2>$1</h2>');
+    
+    // 3. Bold inline tags: **text** -> <strong>text</strong>
+    cleanText = cleanText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    
+    const lines = cleanText.split('\n');
+    const htmlResult = [];
+    let inList = false;
+    let inOrderedList = false;
+    
+    for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            continue;
+        }
+        
+        // Bullet point detection: starts with * or - followed by space, or bold, or strong tag
+        // Matches: '* ', '- ', '***', '-**', '*<strong>', '-<strong>'
+        const isBullet = /^(\*|\-)(\s+|\*\*|<strong>)/.test(trimmed);
+        
+        // Numbered list detection: starts with a digit followed by a dot and a space
+        const isNumbered = /^\d+\.\s+/.test(trimmed);
+        
+        if (isBullet) {
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            if (!inList) {
+                htmlResult.push('<ul>');
+                inList = true;
+            }
+            // Strip the bullet indicator (* or -) and any leading space
+            const itemText = trimmed.replace(/^[\*\-](?:\s+|\*\*|<strong>)?/, (match) => {
+                if (match.includes('<strong>')) return '<strong>';
+                if (match.includes('**')) return '**';
+                return '';
+            });
+            htmlResult.push(`<li>${itemText}</li>`);
+        }
+        else if (isNumbered) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (!inOrderedList) {
+                htmlResult.push('<ol>');
+                inOrderedList = true;
+            }
+            const itemText = trimmed.replace(/^\d+\.\s+/, '');
+            htmlResult.push(`<li>${itemText}</li>`);
+        }
+        // Section titles formatted without markdown tags but underlined in text
+        else if (trimmed.length < 50 && (trimmed.includes('Condition') || trimmed.includes('Concerns') || trimmed.includes('Observations') || trimmed.includes('Analysis')) && !trimmed.startsWith('<')) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            const cleanTitle = trimmed.replace(/[\-\=\_\*]/g, '').trim();
+            if (cleanTitle) {
+                htmlResult.push(`<h3>${cleanTitle}</h3>`);
+            }
+        }
+        // Pre-formed HTML tags from steps 1 & 2 (headers or horizontal rules)
+        else if (trimmed.startsWith('<h') || trimmed.startsWith('<hr')) {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            htmlResult.push(trimmed);
+        }
+        // Regular paragraphs
+        else {
+            if (inList) {
+                htmlResult.push('</ul>');
+                inList = false;
+            }
+            if (inOrderedList) {
+                htmlResult.push('</ol>');
+                inOrderedList = false;
+            }
+            htmlResult.push(`<p>${trimmed}</p>`);
+        }
+    }
+    
+    if (inList) {
+        htmlResult.push('</ul>');
+    }
+    if (inOrderedList) {
+        htmlResult.push('</ol>');
+    }
+    
+    return htmlResult.join('');
+}
+
 export default function Prediction() {
     const [city, setCity] = useState('');
     const [suggestions, setSuggestions] = useState([]);
@@ -81,6 +266,7 @@ export default function Prediction() {
     const [locating, setLocating] = useState(false);
     const [selectedDayIdx, setSelectedDayIdx] = useState(0);
     const [hoveredPoint, setHoveredPoint] = useState(null);
+    const [activeAgent, setActiveAgent] = useState('analysis');
 
     const wrapperRef = useRef(null);
 
@@ -266,25 +452,168 @@ export default function Prediction() {
     const bgStyle = selectedDay ? weatherBgs[bannerWeatherType] : 'linear-gradient(135deg, #f0f9ff, #e0f2fe, #bae6fd)';
     const textColor = selectedDay ? weatherTextColors[bannerWeatherType] : '#1e3a5f';
 
-    // Agent Forecast Commentary
+    // Fallback: Analysis Agent Commentary
     const agentCommentary = useMemo(() => {
         if (!selectedDay) return '';
         const tempDiff = Math.round(selectedDay.maxTemp - selectedDay.minTemp);
         const cityText = forecastData?.name || 'the city';
 
-        let analysis = `Based on current meteorological indices for ${cityText}, the **Climate Prediction Agent** reports a diurnal temperature variation of ${tempDiff}°C on ${selectedDay.dayMonth}. `;
+        let regional = '';
+        let concern = '';
+        let observation = '';
+        let safety = '';
 
         if (selectedDay.primaryWeather === 'rain' || selectedDay.primaryWeather === 'thunderstorm') {
-            analysis += `We project persistent low-pressure troughs triggers, resulting in heavy convective precipitation. Wind vectors suggest relative instability with gusts up to ${Math.max(...selectedDay.hours.map(h => h.wind))} km/h. Citizen advisory status: Elevated precautions advised for waterlogging and power disruptions.`;
-        } else if (selectedDay.maxTemp >= 40) {
-            analysis += `An intense solar radiation surge will trigger severe heatwave alerts. Relative humidity is projected at ${selectedDay.avgHumidity}%, keeping the heat index exceptionally high. Risk Mitigation: We recommend curtailing thermal exposure between 12:00 and 15:00.`;
-        } else if (selectedDay.primaryWeather === 'clouds') {
-            analysis += `Stratocumulus cloud deck configurations will restrict net solar radiation absorption, maintaining moderate conditions. Humidity levels remain comfortable at ${selectedDay.avgHumidity}%. This provides highly stable atmospheric conditions with negligible risk quotients.`;
+            regional = `Convective atmospheric instability is dominant across the ${cityText} region.`;
+            concern = `Elevated danger of waterlogging in low-lying zones with precipitation probability reaching ${Math.round(Math.max(...selectedDay.hours.map(h => h.precipitationProbability)))}%.`;
+            observation = `Local low-pressure systems are triggering wind gusts up to ${Math.max(...selectedDay.hours.map(h => h.wind))} km/h.`;
+            safety = `**Safety Precautions**: Wear appropriate rain gear, secure loose outdoor objects, and stay indoors during lightning strikes.`;
+        } else if (selectedDay.maxTemp >= 35) {
+            regional = `Severe solar radiation and thermal loading are generating intense heat index values.`;
+            concern = `High thermal comfort stress warning. Humid conditions at ${selectedDay.avgHumidity}% are limiting natural sweat cooling.`;
+            observation = `Persistent anti-cyclonic wind configurations are suppressing cloud formation.`;
+            safety = `**Safety Precautions**: Drink plenty of water (at least 3-4 liters) regularly, stay hydrated, wear light cotton fabrics, and apply SPF 30+ sunscreen.`;
         } else {
-            analysis += `Anticyclonic circulation guarantees clear skies and maximum incoming solar radiation. Thermal comfort remains high, though UV indices will peak around solar noon. Recommended Action: Keep hydrated and apply sunscreen.`;
+            regional = `Atmospheric conditions are stable, offering favorable thermal comfort levels.`;
+            concern = `Minimal environmental hazards. UV index peaks around solar noon.`;
+            observation = `Clear atmospheric visibility and calm wind currents are promoting clear sky dynamics.`;
+            safety = `**Safety Precautions**: Apply sunblock if outdoors for extended periods, stay hydrated by drinking water, and check air quality index reports.`;
         }
-        return analysis;
+
+        return `1. **Regional Climate Condition**: ${regional}
+2. **Environmental Concerns**: ${concern}
+3. **Observations**: ${observation}
+4. ${safety}`;
     }, [selectedDay, forecastData]);
+
+    // Fallback: Risk Assessment Agent Commentary
+    const agentRiskCommentary = useMemo(() => {
+        if (!selectedDay) return '';
+        const cityText = forecastData?.name || 'the city';
+        const isRainy = selectedDay.primaryWeather === 'rain' || selectedDay.primaryWeather === 'thunderstorm';
+        const isHot = selectedDay.maxTemp >= 35;
+
+        let heatRisk = isHot ? 'High: High diurnal temperature peaks increase heat stress risks.' : 'Low: Temperatures remain within safe seasonal ranges.';
+        let floodRisk = isRainy ? 'High: Convective cloudbursts will exceed municipal drainage capacities.' : 'Low: No heavy precipitation is forecast.';
+        let droughtRisk = selectedDay.avgHumidity < 30 ? 'Moderate: Low atmospheric humidity increases land transpiration.' : 'Low: Relative humidity is stable.';
+        let safetyPrec = isHot 
+            ? '**Safety Precautions**: Limit outdoor exposure from 11 AM to 4 PM. Stay hydrated by drinking plenty of water and electrolyte fluids.'
+            : isRainy
+                ? '**Safety Precautions**: Avoid traversing flooded streets and stay clear of open electrical poles.'
+                : '**Safety Precautions**: Standard wellness steps. Keep drinking water regularly to maintain hydration.';
+
+        return `1. **Heatwave & Thermal Stress Risk**: ${heatRisk}
+2. **Flood & Drainage Inundation Risk**: ${floodRisk}
+3. **Water Scarcity & Drought Risk**: ${droughtRisk}
+4. **Air Quality & Safety Precautions**: ${safetyPrec}`;
+    }, [selectedDay, forecastData]);
+
+    // Fallback: Recommendation Agent Commentary
+    const agentRecsCommentary = useMemo(() => {
+        if (!selectedDay) return '';
+        const isRainy = selectedDay.primaryWeather === 'rain' || selectedDay.primaryWeather === 'thunderstorm';
+        const isHot = selectedDay.maxTemp >= 35;
+
+        let citizen = isHot 
+            ? 'Avoid strenuous physical activity during midday peak sun hours. Keep indoor spaces shaded and well-ventilated.'
+            : isRainy
+                ? 'Store emergency backup lights, dry food rations, and verify battery backups in case of power cut advisories.'
+                : 'Enjoy outdoor activities but remember to carry standard sun protection.';
+        
+        let farmer = isHot
+            ? 'Conduct agricultural watering sessions exclusively during early morning or late evening to curb soil moisture evaporation.'
+            : isRainy
+                ? 'Clear all drainage trenches in fields to prevent stagnant water root rot in sensitive crops.'
+                : 'Adopt standard drip irrigation practices to conserve water.';
+
+        let municipal = isHot
+            ? 'Open public cooling centers and check urban grid loads to prevent electrical brownouts.'
+            : isRainy
+                ? 'Pre-position water pumps at known low-lying waterlogging zones and secure weak structures.'
+                : 'Continue city green space maintenance and verify tree cover targets.';
+
+        let safety = isHot
+            ? '**Safety Precautions**: Drink water frequently to avoid dehydration, wear sunglasses, and avoid caffeinated drinks.'
+            : isRainy
+                ? '**Safety Precautions**: Keep rain gear handy, watch for wet floor warnings, and check transit schedules.'
+                : '**Safety Precautions**: Stay hydrated, check local weather updates, and practice water conservation.';
+
+        return `1. **Citizens & Households**: ${citizen}
+2. **Farmers & Agriculture**: ${farmer}
+3. **Water Conservation & Municipal Steps**: ${municipal}
+4. ${safety}`;
+    }, [selectedDay, forecastData]);
+
+    // Fallback: Awareness Agent Commentary
+    const agentAwareCommentary = useMemo(() => {
+        if (!selectedDay) return '';
+        const cityText = forecastData?.name || 'the city';
+        const isHot = selectedDay.maxTemp >= 35;
+        const isRainy = selectedDay.primaryWeather === 'rain' || selectedDay.primaryWeather === 'thunderstorm';
+
+        let context = isHot
+            ? `High temperatures are caused by high solar radiation levels, coupled with calm wind streams.`
+            : isRainy
+                ? `Heavy rain is triggered by local convective cooling and moisture-heavy wind flows.`
+                : `Favorable temperatures are caused by balanced wind and solar radiation dynamics.`;
+
+        let connection = isHot
+            ? `Rising temperatures reflect the broader regional heating trends commonly observed during recent years.`
+            : isRainy
+                ? `Intense short-term precipitation patterns align with the increase in extreme weather events.`
+                : `Stable weather patterns align with standard regional climate expectations.`;
+
+        let lesson = `Sustainable water conservation is essential to build climate resilience against seasonal shifts.`;
+
+        let safety = isHot
+            ? `**Daily Safety Practice**: Keep a water bottle close. Drinking water regularly is a simple habit that protects against heat exhaustion.`
+            : isRainy
+                ? `**Daily Safety Practice**: Stay aware of localized drainage updates. Avoid contact with accumulated outdoor water.`
+                : `**Daily Safety Practice**: Carry water to stay hydrated and support community tree planting drives.`;
+
+        return `1. **Environmental Context**: ${context}
+2. **Climate Connection**: ${connection}
+3. **Sustainability Lesson**: ${lesson}
+4. ${safety}`;
+    }, [selectedDay, forecastData]);
+
+    // Fallback: Lead Synthesizer Agent Commentary (Report)
+    const agentReportCommentary = useMemo(() => {
+        if (!selectedDay) return '';
+        const cityText = forecastData?.name || 'the city';
+        const risk = selectedDay.risk;
+        const isHot = selectedDay.maxTemp >= 35;
+        const isRainy = selectedDay.primaryWeather === 'rain' || selectedDay.primaryWeather === 'thunderstorm';
+
+        let summary = `EcoSphere AI has compiled the climate assessment for ${cityText}. Relative Risk Rating: ${risk.score}/10 (${risk.level} Risk).`;
+        let meteorological = `Ambient temperatures peak at ${Math.round(selectedDay.maxTemp)}°C with relative humidity at ${selectedDay.avgHumidity}%.`;
+        let profile = isHot
+            ? 'Potential danger signs include prolonged heat strain and high UV index levels.'
+            : isRainy
+                ? 'Convective rainfalls require immediate flood defense precautions.'
+                : 'Weather conditions remain stable across the urban sector.';
+        
+        let safety = isHot
+            ? '**Safety Precautions**: Maintain high fluid intake (drink water), stay in shaded areas, and look out for vulnerable citizens.'
+            : isRainy
+                ? '**Safety Precautions**: Carry umbrellas, secure electrical equipment, and avoid flooded underpasses.'
+                : '**Safety Precautions**: Stay hydrated by drinking water and keep supporting local green initiatives.';
+
+        return `1. **Executive Summary**: ${summary}
+2. **Meteorological Context**: ${meteorological}
+3. **Projected Risk Assessment Profile**: ${profile}
+4. ${safety}`;
+    }, [selectedDay, forecastData]);
+
+    const fallbacks = useMemo(() => ({
+        analysis: agentCommentary,
+        risk: agentRiskCommentary,
+        recommendations: agentRecsCommentary,
+        awareness: agentAwareCommentary,
+        report: agentReportCommentary
+    }), [agentCommentary, agentRiskCommentary, agentRecsCommentary, agentAwareCommentary, agentReportCommentary]);
+
+    const activeCommentaryContent = forecastData?.agentic?.[activeAgent] || fallbacks[activeAgent];
 
     // Create SVG path points for selected day's hours
     const chartPoints = useMemo(() => {
@@ -452,22 +781,49 @@ export default function Prediction() {
                         {/* Analysis Grid */}
                         {selectedDay && (
                             <div className="prediction__analysis-grid">
-                                {/* Agent Commentary Card */}
+                                {/* Multi-Agent Insight Center */}
                                 <div className="agent-analysis-card">
+                                    {/* Multi-Agent Selector Tabs */}
+                                    <div className="agent-analysis-card__tabs">
+                                        {AGENT_CONFIG.map((agent) => (
+                                            <button
+                                                key={agent.key}
+                                                type="button"
+                                                className={`agent-tab-btn ${activeAgent === agent.key ? 'active' : ''}`}
+                                                onClick={() => setActiveAgent(agent.key)}
+                                                title={agent.name}
+                                            >
+                                                <span className="agent-tab-btn__icon">
+                                                    {icons[agent.iconName]}
+                                                </span>
+                                                <span className="agent-tab-btn__label">
+                                                    {agent.name.split(' ')[0]}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {/* Active Agent Header */}
                                     <div className="agent-analysis-card__header">
                                         <div className="agent-analysis-card__avatar">
-                                            {icons.agent}
+                                            {icons[AGENT_CONFIG.find(a => a.key === activeAgent)?.iconName || 'agent']}
                                         </div>
                                         <div>
-                                            <h4 className="agent-analysis-card__agent-name">Climate Prediction Agent</h4>
-                                            <p className="agent-analysis-card__agent-role">Specialized Multi-Agent Framework</p>
+                                            <h4 className="agent-analysis-card__agent-name">
+                                                {AGENT_CONFIG.find(a => a.key === activeAgent)?.name}
+                                            </h4>
+                                            <p className="agent-analysis-card__agent-role">
+                                                {AGENT_CONFIG.find(a => a.key === activeAgent)?.role}
+                                            </p>
                                         </div>
                                     </div>
+
+                                    {/* Active Agent Commentary Body */}
                                     <div
-                                        className="agent-analysis-card__body"
+                                        key={activeAgent}
+                                        className="agent-analysis-card__body agent-body-fade-in"
                                         dangerouslySetInnerHTML={{
-                                            __html: agentCommentary
-                                                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                            __html: parseMarkdownToHTML(activeCommentaryContent)
                                         }}
                                     />
                                     <div className="agent-analysis-card__metrics">
@@ -625,6 +981,175 @@ export default function Prediction() {
                                     </div>
                                 </div>
                             </div>
+                        )}
+
+                        {forecastData.agentic && forecastData.agentic.visualizations && (
+                            <section className="prediction__section prediction__section--agentic animate-fade-in" style={{ marginTop: '50px' }}>
+                                <SectionHeader
+                                    tag="AI Projections"
+                                    title="Agentic Climate Decadal Outlook"
+                                    description={`Decadal projections and seasonal threat analysis generated by EcoSphere Climate Agents for ${forecastData.name}`}
+                                />
+                                
+                                <div className="agentic-vis-grid">
+                                    {/* Line Chart Card */}
+                                    <div className="vis-card vis-card--chart">
+                                        <h4 className="vis-card__title">Decadal Temperature Anomaly (2030-2080)</h4>
+                                        <p className="vis-card__subtitle">Projected temp increase (°C) under SSP1-2.6 (Low) vs SSP5-8.5 (High) scenarios</p>
+                                        
+                                        <div className="svg-chart-container">
+                                            {(() => {
+                                                const projections = forecastData.agentic.visualizations.projections || [];
+                                                const pointsCount = projections.length;
+                                                if (pointsCount === 0) return <p>No projection data available</p>;
+                                                
+                                                const chartW = 500;
+                                                const chartH = 220;
+                                                const paddingL = 40;
+                                                const paddingR = 20;
+                                                const paddingB = 30;
+                                                const paddingT = 20;
+
+                                                const drawCoords = projections.map((proj, idx) => {
+                                                    const x = paddingL + (idx / (pointsCount - 1)) * (chartW - paddingL - paddingR);
+                                                    const yLow = chartH - paddingB - (Math.min(proj.low_emissions_temp_increase, 3.5) / 3.5) * (chartH - paddingT - paddingB);
+                                                    const yHigh = chartH - paddingB - (Math.min(proj.high_emissions_temp_increase, 3.5) / 3.5) * (chartH - paddingT - paddingB);
+                                                    return { x, yLow, yHigh, ...proj };
+                                                });
+
+                                                const pathLow = drawCoords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.yLow}`).join(' ');
+                                                const pathHigh = drawCoords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.yHigh}`).join(' ');
+
+                                                return (
+                                                    <div className="svg-chart-wrapper">
+                                                        <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="100%">
+                                                            <defs>
+                                                                <linearGradient id="lowGrad" x1="0" y1="0" x2="0" y2="1">
+                                                                    <stop offset="0%" stopColor="rgba(16, 185, 129, 0.15)" />
+                                                                    <stop offset="100%" stopColor="rgba(16, 185, 129, 0.0)" />
+                                                                </linearGradient>
+                                                                <linearGradient id="highGrad" x1="0" y1="0" x2="0" y2="1">
+                                                                    <stop offset="0%" stopColor="rgba(239, 68, 68, 0.15)" />
+                                                                    <stop offset="100%" stopColor="rgba(239, 68, 68, 0.0)" />
+                                                                </linearGradient>
+                                                            </defs>
+                                                            
+                                                            {/* Gridlines */}
+                                                            <line x1={paddingL} y1={chartH - paddingB} x2={chartW - paddingR} y2={chartH - paddingB} stroke="var(--color-border-light)" strokeWidth="1" />
+                                                            <line x1={paddingL} y1={chartH - paddingB - 45} x2={chartW - paddingR} y2={chartH - paddingB - 45} stroke="var(--color-border-light)" strokeWidth="1" strokeDasharray="3 3" />
+                                                            <line x1={paddingL} y1={chartH - paddingB - 90} x2={chartW - paddingR} y2={chartH - paddingB - 90} stroke="var(--color-border-light)" strokeWidth="1" strokeDasharray="3 3" />
+                                                            <line x1={paddingL} y1={chartH - paddingB - 135} x2={chartW - paddingR} y2={chartH - paddingB - 135} stroke="var(--color-border-light)" strokeWidth="1" strokeDasharray="3 3" />
+                                                            <line x1={paddingL} y1={paddingT} x2={chartW - paddingR} y2={paddingT} stroke="var(--color-border-light)" strokeWidth="1" />
+
+                                                            {/* Y-Axis labels */}
+                                                            <text x={paddingL - 8} y={chartH - paddingB + 4} textAnchor="end" fontSize="9" fill="var(--color-text-secondary)" fontWeight="600">0.0°C</text>
+                                                            <text x={paddingL - 8} y={chartH - paddingB - 45 + 4} textAnchor="end" fontSize="9" fill="var(--color-text-secondary)" fontWeight="600">1.0°C</text>
+                                                            <text x={paddingL - 8} y={chartH - paddingB - 90 + 4} textAnchor="end" fontSize="9" fill="var(--color-text-secondary)" fontWeight="600">2.0°C</text>
+                                                            <text x={paddingL - 8} y={chartH - paddingB - 135 + 4} textAnchor="end" fontSize="9" fill="var(--color-text-secondary)" fontWeight="600">3.0°C</text>
+
+                                                            {/* Filled areas */}
+                                                            <path d={`${pathLow} L ${drawCoords[drawCoords.length - 1]?.x} ${chartH - paddingB} L ${drawCoords[0]?.x} ${chartH - paddingB} Z`} fill="url(#lowGrad)" />
+                                                            <path d={`${pathHigh} L ${drawCoords[drawCoords.length - 1]?.x} ${chartH - paddingB} L ${drawCoords[0]?.x} ${chartH - paddingB} Z`} fill="url(#highGrad)" />
+
+                                                            {/* Line paths */}
+                                                            <path d={pathLow} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
+                                                            <path d={pathHigh} fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" />
+
+                                                            {/* X-Axis labels */}
+                                                            {drawCoords.map((c, i) => (
+                                                                <text key={i} x={c.x} y={chartH - 8} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)" fontWeight="600">{c.year}</text>
+                                                            ))}
+
+                                                            {/* Dots */}
+                                                            {drawCoords.map((c, i) => (
+                                                                <g key={i}>
+                                                                    <circle cx={c.x} cy={c.yLow} r="4.5" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
+                                                                    <circle cx={c.x} cy={c.yHigh} r="4.5" fill="#ef4444" stroke="#fff" strokeWidth="1.5" />
+                                                                </g>
+                                                            ))}
+                                                        </svg>
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+
+                                        <div className="vis-legend">
+                                            <div className="vis-legend-item">
+                                                <span className="legend-dot low" />
+                                                <span>Low Emissions (SSP1-2.6)</span>
+                                            </div>
+                                            <div className="vis-legend-item">
+                                                <span className="legend-dot high" />
+                                                <span>High Emissions (SSP5-8.5)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Monthly Threat Bar Progress Card */}
+                                    <div className="vis-card vis-card--threats">
+                                        <h4 className="vis-card__title">Seasonal Climate Threat Matrix</h4>
+                                        <p className="vis-card__subtitle">Estimated monthly climate vulnerability index (Scale 1-10)</p>
+                                        
+                                        <div className="threats-grid">
+                                            {forecastData.agentic.visualizations.seasonal_threats?.map((threat, idx) => {
+                                                const getThreatColor = (score) => {
+                                                    if (score >= 8) return '#ef4444'; // High threat: Red
+                                                    if (score >= 5) return '#f59e0b'; // Moderate threat: Amber
+                                                    return '#10b981'; // Low threat: Green
+                                                };
+                                                return (
+                                                    <div key={idx} className="threat-bar-item">
+                                                        <div className="threat-bar-info">
+                                                            <span className="threat-bar-month">{threat.month}</span>
+                                                            <span className="threat-bar-score">{threat.threat_level}/10</span>
+                                                        </div>
+                                                        <div className="threat-bar-track">
+                                                            <div 
+                                                                className="threat-bar-fill" 
+                                                                style={{ 
+                                                                    width: `${threat.threat_level * 10}%`, 
+                                                                    background: getThreatColor(threat.threat_level),
+                                                                    animationDelay: `${idx * 0.05}s`
+                                                                }} 
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Coastal Risk / Inland Stress Card */}
+                                    {forecastData.agentic.visualizations.coastal_risk?.is_coastal ? (
+                                        <div className="vis-card vis-card--coastal">
+                                            <div className="coastal-wave-container">
+                                                <div className="coastal-wave-wave"></div>
+                                                <div className="coastal-wave-wave"></div>
+                                            </div>
+                                            <div className="coastal-card-content">
+                                                <span className="coastal-card-badge">Coastal Hazard Zone</span>
+                                                <h4 className="coastal-card-title">Sea Level Rise Threat</h4>
+                                                <p className="coastal-card-text">
+                                                    By 2080, sea levels near <strong>{forecastData.name}</strong> are projected to rise by up to <strong>{forecastData.agentic.visualizations.coastal_risk.sea_level_rise_cm_2080?.toFixed(1) || '45.0'} cm</strong>. This increases coastal erosion, tidal flooding, and groundwater salinization hazards.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="vis-card vis-card--drought">
+                                            <div className="drought-crack-container">
+                                                <span className="drought-crack-icon">☀️</span>
+                                            </div>
+                                            <div className="drought-card-content">
+                                                <span className="drought-card-badge">Inland Climate Profile</span>
+                                                <h4 className="drought-card-title">Groundwater & Land Stress</h4>
+                                                <p className="drought-card-text">
+                                                    With a dry inland profile, decadal temperature anomalies will intensify regional evapotranspiration. Soil moisture preservation and active aquifer recharging are critical to mitigate water table depletion.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
                         )}
                     </div>
                 </div>

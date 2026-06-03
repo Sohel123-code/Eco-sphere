@@ -27,7 +27,7 @@ export default function Hero() {
                 <h1 className="hero__title">
                     Climate Awareness &<br />
                     <span className="hero__title-accent">Risk Assessment</span><br />
-                    for Indian Cities
+                    
                 </h1>
                 <p className="hero__subtitle">
                     Combining real-time weather data with multi-agent AI to analyze conditions,

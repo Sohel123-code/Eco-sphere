@@ -397,10 +397,31 @@
     }
     .dashboard__search-form {
         flex-direction: column;
+        gap: 8px;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        width: 100%;
     }
     .dashboard__search-input-wrap {
-        max-width: 100%;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        padding: 12px;
+        border-radius: var(--radius-md);
         width: 100%;
+        max-width: 100%;
+    }
+    .dashboard__search-btn {
+        width: 100%;
+        padding: 12px;
+        justify-content: center;
+        display: flex;
+    }
+    .dashboard__gps-btn {
+        width: 100%;
+        padding: 12px;
+        justify-content: center;
     }
     .dashboard__temp-value {
         font-size: 56px;

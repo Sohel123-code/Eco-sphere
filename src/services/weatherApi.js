@@ -1,3 +1,6 @@
+// Module-level cache for IP-based geolocation fallback
+let cachedIpLoc = null;
+
 /**
  * Map Open-Meteo WMO weather code to standard main, description, type, and emoji
  */
@@ -62,7 +65,17 @@ export async function fetchWeatherByCoords(lat, lon, cityName = '', countryName 
     let finalCityName = cityName;
     let finalCountryName = countryName;
 
-    // Perform reverse geocoding if cityName is empty (e.g. GPS coordinates)
+    // If cityName is empty, check if we have a cached IP location that matches these coordinates
+    if (!finalCityName && cachedIpLoc) {
+        const latDiff = Math.abs(lat - cachedIpLoc.lat);
+        const lonDiff = Math.abs(lon - cachedIpLoc.lon);
+        if (latDiff < 0.1 && lonDiff < 0.1) {
+            finalCityName = cachedIpLoc.city || '';
+            finalCountryName = cachedIpLoc.country || '';
+        }
+    }
+
+    // Perform reverse geocoding if cityName is still empty (e.g. GPS coordinates)
     if (!finalCityName) {
         try {
             const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
@@ -70,9 +83,62 @@ export async function fetchWeatherByCoords(lat, lon, cityName = '', countryName 
                 const geoData = await geoRes.json();
                 finalCityName = geoData.city || geoData.locality || geoData.principalSubdivision || '';
                 finalCountryName = geoData.countryCode || geoData.countryName || '';
+            } else {
+                throw new Error(`BigDataCloud response not ok: ${geoRes.status}`);
             }
         } catch (e) {
-            console.error('Reverse geocoding lookup failed', e);
+            console.error('BigDataCloud reverse geocoding lookup failed, trying Nominatim fallback...', e);
+            // Fallback: OpenStreetMap Nominatim reverse geocoding
+            try {
+                const nomRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1`);
+                if (nomRes.ok) {
+                    const nomData = await nomRes.json();
+                    if (nomData && nomData.address) {
+                        finalCityName = nomData.address.city || nomData.address.town || nomData.address.village || nomData.address.suburb || nomData.address.county || '';
+                        finalCountryName = nomData.address.country_code?.toUpperCase() || nomData.address.country || '';
+                    }
+                }
+            } catch (nomErr) {
+                console.error('Nominatim reverse geocoding lookup failed', nomErr);
+            }
+        }
+    }
+
+    // Try fetching from the FastAPI agentic backend first with an AbortController timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+        console.warn('FastAPI backend request timed out. Aborting request...');
+        controller.abort();
+    }, 6000); // 6 seconds timeout
+
+    try {
+        const backendUrl = `http://127.0.0.1:8000/climate?lat=${lat}&lon=${lon}&city=${encodeURIComponent(finalCityName || 'Visakhapatnam')}`;
+        const backendRes = await fetch(backendUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        
+        if (backendRes.ok) {
+            const data = await backendRes.json();
+            const normalized = normalizeWeatherData(data.weather_raw, lat, lon, finalCityName, finalCountryName);
+            return {
+                ...normalized,
+                agentic: {
+                    analysis: data.analysis,
+                    risk: data.risk,
+                    recommendations: data.recommendations,
+                    awareness: data.awareness,
+                    visualizations: data.visualizations,
+                    report: data.report
+                }
+            };
+        } else {
+            console.warn(`FastAPI backend responded with error status: ${backendRes.status}`);
+        }
+    } catch (err) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+            console.warn('FastAPI backend connection timed out (6s), falling back to direct Open-Meteo telemetry');
+        } else {
+            console.warn('FastAPI backend connection failed, falling back to direct Open-Meteo telemetry', err);
         }
     }
 
@@ -189,25 +255,94 @@ function normalizeWeatherData(data, lat, lon, cityName, countryName) {
 }
 
 /**
- * Get user location from GPS
+ * Helper to fetch location by IP address as a fallback
  */
+async function fetchIpLocation() {
+    console.log('Attempting IP-based geolocation fallback...');
+    
+    // Try ipapi.co
+    try {
+        const res = await fetch('https://ipapi.co/json/');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.latitude && data.longitude) {
+                console.log('IP Geolocation successful via ipapi.co:', data.city);
+                return {
+                    lat: parseFloat(data.latitude),
+                    lon: parseFloat(data.longitude),
+                    city: data.city || '',
+                    country: data.country_name || data.country || ''
+                };
+            }
+        }
+    } catch (err) {
+        console.warn('ipapi.co IP lookup failed, trying ipinfo.io:', err);
+    }
+
+    // Try ipinfo.io
+    try {
+        const res = await fetch('https://ipinfo.io/json');
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.loc) {
+                const parts = data.loc.split(',');
+                if (parts.length === 2) {
+                    const lat = parseFloat(parts[0]);
+                    const lon = parseFloat(parts[1]);
+                    console.log('IP Geolocation successful via ipinfo.io:', data.city);
+                    return {
+                        lat,
+                        lon,
+                        city: data.city || '',
+                        country: data.country || ''
+                    };
+                }
+            }
+        }
+    } catch (err) {
+        console.warn('ipinfo.io IP lookup failed:', err);
+    }
+
+    throw new Error('All IP geolocation methods failed');
+}
+
 export function getUserLocation() {
     return new Promise((resolve, reject) => {
+        const handleIpFallback = async (originalError) => {
+            console.warn('HTML5 Geolocation failed or denied. Falling back to IP-based detection...', originalError);
+            try {
+                const ipData = await fetchIpLocation();
+                // Cache it so reverse-geocoding doesn't need external requests
+                cachedIpLoc = ipData;
+                resolve({
+                    lat: ipData.lat,
+                    lon: ipData.lon
+                });
+            } catch (fallbackErr) {
+                console.error('IP-based location detection fallback failed:', fallbackErr);
+                reject(new Error('Location access denied. Please search for a city manually.'));
+            }
+        };
+
         if (!navigator.geolocation) {
-            reject(new Error('Geolocation is not supported by your browser'));
+            handleIpFallback(new Error('Geolocation is not supported by your browser'));
             return;
         }
+
+        // Try standard GPS first, with a shorter timeout and high accuracy disabled for speed
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                resolve({
+                const coords = {
                     lat: position.coords.latitude,
                     lon: position.coords.longitude,
-                });
+                };
+                console.log('HTML5 Geolocation succeeded:', coords);
+                resolve(coords);
             },
             (error) => {
-                reject(new Error('Location access denied. Search for a city manually.'));
+                handleIpFallback(error);
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: false, timeout: 5000 }
         );
     });
 }

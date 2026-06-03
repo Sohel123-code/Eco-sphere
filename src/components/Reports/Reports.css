@@ -406,6 +406,62 @@
     color: var(--color-text-secondary);
 }
 
+/* Real agent output styling in document */
+.report-doc__agent-output {
+    font-family: var(--font-family);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #4b5563;
+    background: #f8fafc;
+    border-left: 3px solid var(--color-primary);
+    padding: 14px 18px;
+    margin-top: 14px;
+    margin-bottom: 20px;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.report-doc__agent-output p {
+    margin-bottom: 8px;
+}
+
+.report-doc__agent-output p:last-child {
+    margin-bottom: 0;
+}
+
+.report-doc__agent-output strong {
+    color: var(--color-text);
+}
+
+.report-doc__agent-output h2,
+.report-doc__agent-output h3,
+.report-doc__agent-output h4 {
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    color: var(--color-text);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.report-doc__agent-output ul {
+    margin-left: 20px;
+    margin-bottom: 8px;
+    list-style-type: disc;
+}
+
+.report-doc__agent-output li {
+    margin-bottom: 4px;
+    line-height: 1.5;
+}
+
+/* Full Synthesis Report custom styling */
+.report-doc__agent-output--full {
+    background: var(--color-bg-alt);
+    border-left: 3.5px solid var(--color-text);
+    color: var(--color-text-secondary);
+}
+
 /* PRINT MEDIA STYLING */
 @media print {
     body {

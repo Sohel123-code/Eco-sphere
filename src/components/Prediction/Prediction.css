@@ -245,10 +245,9 @@
     border: 1px solid currentColor;
 }
 
-/* Prediction Details Grid */
 .prediction__analysis-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.6fr;
+    display: flex;
+    flex-direction: column;
     gap: 32px;
     animation: fadeInUp 0.4s ease;
 }
@@ -305,6 +304,53 @@
 
 .agent-analysis-card__body strong {
     color: var(--color-text);
+}
+
+.agent-analysis-card__body p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+.agent-analysis-card__body h2,
+.agent-analysis-card__body h3,
+.agent-analysis-card__body h4 {
+    color: var(--color-text);
+    font-weight: 700;
+    margin-top: 18px;
+    margin-bottom: 8px;
+}
+
+.agent-analysis-card__body h3 {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-primary);
+    border-bottom: 1px solid var(--color-border-light);
+    padding-bottom: 6px;
+    margin-top: 22px;
+}
+
+.agent-analysis-card__body h4 {
+    font-size: 14px;
+    color: var(--color-text);
+    margin-top: 14px;
+}
+
+.agent-analysis-card__body ul {
+    margin-bottom: 12px;
+    padding-left: 20px;
+    list-style-type: disc;
+}
+
+.agent-analysis-card__body li {
+    margin-bottom: 6px;
+    line-height: 1.5;
+}
+
+.agent-analysis-card__body hr {
+    border: none;
+    border-top: 1px dashed var(--color-border);
+    margin: 16px 0;
 }
 
 .agent-analysis-card__metrics {
@@ -479,21 +525,57 @@
     .prediction__cards {
         grid-template-columns: repeat(3, 1fr);
     }
-    .prediction__analysis-grid {
-        grid-template-columns: 1fr;
+}
+
+@media (max-width: 768px) {
+    .prediction__cards {
+        display: flex;
+        overflow-x: auto;
+        gap: 16px;
+        padding-bottom: 12px;
+        margin-bottom: 32px;
+        scrollbar-width: none; /* Hide scrollbar for Firefox */
+    }
+    .prediction__cards::-webkit-scrollbar {
+        display: none; /* Hide scrollbar for Chrome/Safari/Edge */
+    }
+    .prediction-card {
+        min-width: 140px;
+        flex-shrink: 0;
+        padding: 18px 12px;
     }
 }
 
 @media (max-width: 640px) {
-    .prediction__cards {
-        grid-template-columns: repeat(2, 1fr);
-    }
     .prediction__search-form {
         flex-direction: column;
         gap: 8px;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+    }
+    .prediction__search-input-wrap {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        padding: 12px;
+        border-radius: var(--radius-md);
+        width: 100%;
+        max-width: 100%;
+    }
+    .prediction__search-btn {
+        width: 100%;
+        padding: 12px;
+        justify-content: center;
+        display: flex;
     }
     .prediction__gps-btn {
+        width: 100%;
+        padding: 12px;
         justify-content: center;
+    }
+    .prediction__city-name {
+        font-size: 22px;
     }
 }
 
@@ -543,4 +625,415 @@
     font-size: 11px;
     color: var(--color-text-secondary);
 }
+
+/* --- Agentic Projections Visualizations --- */
+.prediction__section--agentic {
+    animation: fadeInUp 0.6s ease both;
+}
+
+.agentic-vis-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 24px;
+    margin-top: 32px;
+}
+
+.vis-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition-base);
+}
+
+.vis-card:hover {
+    border-color: var(--color-primary-light);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.vis-card__title {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 4px;
+    letter-spacing: -0.2px;
+}
+
+.vis-card__subtitle {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    font-weight: 500;
+    margin-bottom: 24px;
+}
+
+/* Chart adjustments */
+.svg-chart-container {
+    width: 100%;
+    height: 180px;
+    margin-bottom: 12px;
+}
+
+.svg-chart-wrapper {
+    width: 100%;
+    height: 100%;
+}
+
+.vis-legend {
+    display: flex;
+    gap: 16px;
+    justify-content: flex-start;
+    margin-top: auto;
+    border-top: 1px solid var(--color-border-light);
+    padding-top: 16px;
+}
+
+.vis-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legend-dot.low {
+    background: #10b981;
+}
+
+.legend-dot.high {
+    background: #ef4444;
+}
+
+/* Seasonal threats */
+.threats-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+}
+
+.threat-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.threat-bar-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+}
+
+.threat-bar-month {
+    color: var(--color-text);
+}
+
+.threat-bar-track {
+    height: 5px;
+    background: var(--color-border-light);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.threat-bar-fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    animation: slideRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Coastal Risk Card Styling */
+.vis-card--coastal {
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-color: #bae6fd;
+}
+
+.coastal-wave-container {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    overflow: hidden;
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+.coastal-wave-wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M915.6,95.7C1042.8,95.7,1136.2,33,1200,0v120H0V0c63.8,33,157.2,95.7,284.4,95.7S441.6,33,568.8,33,788.4,95.7,915.6,95.7z' fill='%230284c7'/%3E%3C/svg%3E") repeat-x;
+    background-size: 50% 100%;
+    animation: waveMove 12s linear infinite;
+}
+
+.coastal-wave-wave:nth-child(2) {
+    bottom: 4px;
+    opacity: 0.5;
+    animation: waveMove 8s linear infinite reverse;
+}
+
+.coastal-card-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.coastal-card-badge {
+    align-self: flex-start;
+    padding: 3px 10px;
+    background: #0284c7;
+    color: white;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: var(--radius-full);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+}
+
+.coastal-card-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0369a1;
+    margin-bottom: 8px;
+}
+
+.coastal-card-text {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #0c4a6e;
+    font-weight: 500;
+}
+
+/* Drought Card Styling */
+.vis-card--drought {
+    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    border-color: #fde68a;
+}
+
+.drought-crack-container {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    width: 80px;
+    height: 80px;
+    background: rgba(245, 158, 11, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.8;
+}
+
+.drought-crack-icon {
+    font-size: 32px;
+}
+
+.drought-card-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.drought-card-badge {
+    align-self: flex-start;
+    padding: 3px 10px;
+    background: #d97706;
+    color: white;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: var(--radius-full);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+}
+
+.drought-card-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #b45309;
+    margin-bottom: 8px;
+}
+
+.drought-card-text {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #78350f;
+    font-weight: 500;
+}
+
+/* --- Keyframe Animations --- */
+@keyframes waveMove {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+@keyframes slideRight {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+
+/* Responsive grid */
+@media (max-width: 1100px) {
+    .agentic-vis-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Multi-Agent Insight Center Selector --- */
+.agent-analysis-card__tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    margin-bottom: 24px;
+    overflow-x: auto;
+    scrollbar-width: none; /* Hide scrollbar for clean visual look */
+}
+
+.agent-analysis-card__tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.agent-tab-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--color-text-secondary);
+    font-family: var(--font-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all var(--transition-fast) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agent-tab-btn__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    transition: opacity var(--transition-fast);
+}
+
+.agent-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-text);
+}
+
+.agent-tab-btn:hover .agent-tab-btn__icon {
+    opacity: 1;
+}
+
+.agent-tab-btn.active {
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.3);
+    color: #38bdf8;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.08);
+}
+
+.agent-tab-btn.active .agent-tab-btn__icon {
+    opacity: 1;
+    color: #38bdf8;
+}
+
+/* --- Active Agent Body Animation --- */
+.agent-body-fade-in {
+    animation: agentFadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes agentFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* --- Upgraded List Formatting inside Agent Card & Reports --- */
+.agent-analysis-card__body ul,
+.agent-analysis-card__body ol {
+    margin: 12px 0;
+    padding-left: 20px;
+}
+
+.agent-analysis-card__body li {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    color: var(--color-text-secondary);
+}
+
+.agent-analysis-card__body ol {
+    list-style-type: decimal;
+}
+
+.agent-analysis-card__body ul {
+    list-style-type: disc;
+}
+
+.agent-analysis-card__body li strong {
+    color: var(--color-text);
+    font-weight: 700;
+}
+
+.agent-analysis-card__body p {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+/* Responsive tab adaptation */
+@media (max-width: 640px) {
+    .agent-analysis-card__tabs {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        padding: 4px;
+    }
+    
+    .agent-tab-btn {
+        padding: 6px 10px;
+    }
+
+    .agent-tab-btn__label {
+        display: none; /* Hide label on small devices, show only icons */
+    }
+    
+    .agent-tab-btn__icon svg {
+        width: 18;
+        height: 18;
+    }
+}
+
 

@@ -301,7 +301,7 @@ function Footer() {
                             <span>EcoSphere</span>
                         </div>
                         <p className="footer__tagline">
-                            Agentic AI-Based Climate Awareness and Risk Assessment System for Indian Cities.
+                            Agentic AI-Based Climate Awareness and Risk Assessment System.
                         </p>
                     </div>
                     <div className="footer__links">
