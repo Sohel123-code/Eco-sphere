@@ -10,6 +10,7 @@ import Prediction from './components/Prediction/Prediction';
 import ClimateTrends from './components/ClimateTrends/ClimateTrends';
 import Reports from './components/Reports/Reports';
 import Awareness from './components/Awareness/Awareness';
+import WeatherMap from './components/WeatherMap/WeatherMap';
 import { useInView } from './hooks/useAnimations';
 import './App.css';
 
@@ -365,6 +366,8 @@ function PageContent({ activePage }) {
             return <HomePage />;
         case 'dashboard':
             return <Dashboard />;
+        case 'weather-map':
+            return <WeatherMap />;
         case 'prediction':
             return <Prediction />;
         case 'climate-trends':
