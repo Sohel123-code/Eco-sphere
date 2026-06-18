@@ -1,9 +1,13 @@
 import { useScrollPosition } from '../../hooks/useAnimations';
 import './Topbar.css';
 
-export default function Topbar({ onMenuClick }) {
+export default function Topbar({ onMenuClick, activePage }) {
     const scrollY = useScrollPosition();
     const isScrolled = scrollY > 50;
+    const isHome = activePage === 'home' || !activePage;
+
+    // On the ocean/dashboard page, use a dark transparent topbar so it blends
+    const isOceanPage = activePage === 'dashboard';
 
     const scrollToSection = (id) => {
         const el = document.getElementById(id);
@@ -14,7 +18,7 @@ export default function Topbar({ onMenuClick }) {
     };
 
     return (
-        <header className={`topbar ${isScrolled ? 'scrolled' : ''}`}>
+        <header className={`topbar ${isScrolled ? 'scrolled' : ''} ${isOceanPage ? 'topbar--ocean' : ''}`}>
             <button className="topbar__hamburger" onClick={onMenuClick} aria-label="Open navigation menu">
                 <span /><span /><span />
             </button>
@@ -25,22 +29,27 @@ export default function Topbar({ onMenuClick }) {
                     <circle cx="20" cy="22" r="4" fill="url(#tGrad)" />
                     <defs>
                         <linearGradient id="tGrad" x1="0" y1="0" x2="40" y2="40">
-                            <stop offset="0%" stopColor="#0ea5e9" />
-                            <stop offset="100%" stopColor="#06b6d4" />
+                            <stop offset="0%" stopColor="#0ea5e9" /><stop offset="100%" stopColor="#06b6d4" />
                         </linearGradient>
                     </defs>
                 </svg>
                 <span>EcoSphere</span>
             </div>
-            <nav className="topbar__nav">
-                <button className="topbar__link" onClick={() => scrollToSection('overview')}>Overview</button>
-                <button className="topbar__link" onClick={() => scrollToSection('features')}>Features</button>
-                <button className="topbar__link" onClick={() => scrollToSection('agents')}>AI Agents</button>
-                <button className="topbar__link" onClick={() => scrollToSection('objective')}>Objective</button>
-            </nav>
-            <button className="topbar__cta" onClick={() => scrollToSection('features')}>
-                Get Started
-            </button>
+
+            {/* Only show home nav links on the home page */}
+            {isHome && (
+                <>
+                    <nav className="topbar__nav">
+                        <button className="topbar__link" onClick={() => scrollToSection('overview')}>Overview</button>
+                        <button className="topbar__link" onClick={() => scrollToSection('features')}>Features</button>
+                        <button className="topbar__link" onClick={() => scrollToSection('agents')}>AI Agents</button>
+                        <button className="topbar__link" onClick={() => scrollToSection('objective')}>Objective</button>
+                    </nav>
+                    <button className="topbar__cta" onClick={() => scrollToSection('features')}>
+                        Get Started
+                    </button>
+                </>
+            )}
         </header>
     );
 }

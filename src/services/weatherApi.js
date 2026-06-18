@@ -471,3 +471,72 @@ export function getRecommendations(data) {
 
     return recommendations.slice(0, 4);
 }
+
+/**
+ * Fetch live marine data from Open-Meteo Marine API
+ * Returns current wave, SST, ocean current, and tide data.
+ * Throws a descriptive error for inland locations.
+ */
+export async function fetchMarineData(lat, lon) {
+    const vars = [
+        'wave_height',
+        'wave_direction',
+        'wave_period',
+        'wind_wave_height',
+        'swell_wave_height',
+        'ocean_current_velocity',
+        'ocean_current_direction',
+        'sea_surface_temperature',
+        'sea_level_height_msl',
+    ].join(',');
+
+    const hourlyVars = 'wave_height,sea_surface_temperature';
+    const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=${vars}&hourly=${hourlyVars}&timezone=auto&forecast_days=1`;
+
+    const res = await fetch(url);
+    if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.reason || `Marine API returned status ${res.status}`);
+    }
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.reason || 'Marine data unavailable for this location');
+
+    const c = data.current || {};
+    const hourly = data.hourly || {};
+
+    const waveTrend = (hourly.time || []).slice(0, 24).map((t, i) => ({
+        time: t,
+        wave_height: hourly.wave_height ? hourly.wave_height[i] : null,
+        sst: hourly.sea_surface_temperature ? hourly.sea_surface_temperature[i] : null,
+    }));
+
+    return {
+        waveHeight: c.wave_height ?? null,
+        waveDirection: c.wave_direction ?? null,
+        wavePeriod: c.wave_period ?? null,
+        windWaveHeight: c.wind_wave_height ?? null,
+        swellWaveHeight: c.swell_wave_height ?? null,
+        currentVelocity: c.ocean_current_velocity ?? null,
+        currentDirection: c.ocean_current_direction ?? null,
+        seaSurfaceTemp: c.sea_surface_temperature ?? null,
+        seaLevelHeight: c.sea_level_height_msl ?? null,
+        waveTrend,
+    };
+}
+
+/**
+ * WMO Douglas sea scale: qualitative sea condition from wave height (metres)
+ */
+export function getSeaCondition(h) {
+    if (h === null || h === undefined) return { label: 'Unknown',        color: '#64748b', icon: '❓' };
+    if (h < 0.1)  return { label: 'Calm (Glassy)',  color: '#10b981', icon: '🌅' };
+    if (h < 0.5)  return { label: 'Calm (Rippled)', color: '#34d399', icon: '🟢' };
+    if (h < 1.25) return { label: 'Smooth',         color: '#6ee7b7', icon: '✅' };
+    if (h < 2.5)  return { label: 'Slight',         color: '#fbbf24', icon: '🌊' };
+    if (h < 4.0)  return { label: 'Moderate',       color: '#f97316', icon: '⚠️' };
+    if (h < 6.0)  return { label: 'Rough',          color: '#ef4444', icon: '🌪️' };
+    if (h < 9.0)  return { label: 'Very Rough',     color: '#dc2626', icon: '⛈️' };
+    if (h < 14.0) return { label: 'High',           color: '#991b1b', icon: '🚨' };
+    return               { label: 'Phenomenal',     color: '#7f1d1d', icon: '☠️' };
+}

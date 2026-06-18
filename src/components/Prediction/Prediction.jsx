@@ -452,6 +452,83 @@ export default function Prediction() {
     const bgStyle = selectedDay ? weatherBgs[bannerWeatherType] : 'linear-gradient(135deg, #f0f9ff, #e0f2fe, #bae6fd)';
     const textColor = selectedDay ? weatherTextColors[bannerWeatherType] : '#1e3a5f';
 
+    // Calculate Naval Mission Readiness parameters based on selectedDay weather variables
+    const { weatherStability, seaState, visibility, missionReadiness, optimalWindow, maxWind, maxPrecip } = useMemo(() => {
+        if (!selectedDay) {
+            return {
+                weatherStability: 90,
+                seaState: 'Good',
+                visibility: 'Excellent',
+                missionReadiness: 'HIGH',
+                optimalWindow: '06:00 - 10:00',
+                maxWind: 12,
+                maxPrecip: 0
+            };
+        }
+
+        const hours = selectedDay.hours || [];
+        const winds = hours.map(h => h.wind || 0);
+        const precips = hours.map(h => h.precipitation || 0);
+        const precipProbs = hours.map(h => h.precipitationProbability || 0);
+
+        const maxW = winds.length > 0 ? Math.max(...winds) : 12;
+        const maxP = precips.length > 0 ? Math.max(...precips) : 0;
+        const avgPrecipProb = precipProbs.length > 0 ? precipProbs.reduce((a, b) => a + b, 0) / precipProbs.length : 0;
+        const hasStorm = selectedDay.primaryWeather === 'thunderstorm';
+        const hasFog = selectedDay.primaryWeather === 'fog';
+
+        // Weather Stability: starts at 100, drops with storm risk, wind, and rain probability
+        let stability = Math.round(100 - (avgPrecipProb * 0.45) - (maxW * 0.6) - (hasStorm ? 30 : 0) - (hasFog ? 15 : 0));
+        stability = Math.max(10, Math.min(99, stability)); // clamp
+
+        // Sea State based on wind speeds and swells
+        let sea = 'Good';
+        if (maxW < 12) sea = 'Good (Calm Swells)';
+        else if (maxW < 24) sea = 'Moderate (Slight Swells)';
+        else if (maxW < 38) sea = 'Rough (Moderate Swells)';
+        else sea = 'Hazardous (Rough Swells)';
+
+        // Visibility based on primary weather
+        let vis = 'Excellent';
+        if (hasFog) vis = 'Poor (< 1.0 km)';
+        else if (hasStorm) vis = 'Poor (1.0 - 2.0 km)';
+        else if (selectedDay.primaryWeather === 'rain') vis = 'Moderate (3.0 - 5.0 km)';
+        else if (selectedDay.primaryWeather === 'clouds') vis = 'Very Good (8.0 - 10 km)';
+        else vis = 'Excellent (> 10 km)';
+
+        // Mission Readiness calculation
+        let readiness = 'HIGH';
+        if (stability < 50 || maxW >= 35 || hasStorm || hasFog) {
+            readiness = 'LOW';
+        } else if (stability < 78 || maxW >= 20 || selectedDay.primaryWeather === 'rain') {
+            readiness = 'MEDIUM';
+        }
+
+        // Find the consecutive 4-hour window with lowest wind speeds
+        let bestStartIdx = 0;
+        let minWindSum = 9999;
+        for (let i = 0; i <= hours.length - 4; i++) {
+            const sum = hours.slice(i, i + 4).reduce((acc, h) => acc + h.wind, 0);
+            if (sum < minWindSum) {
+                minWindSum = sum;
+                bestStartIdx = i;
+            }
+        }
+        const startHour = hours[bestStartIdx]?.time || '06:00';
+        const endHour = hours[bestStartIdx + 3]?.time || '18:00';
+        const optWindow = `${startHour} - ${endHour}`;
+
+        return {
+            weatherStability: stability,
+            seaState: sea,
+            visibility: vis,
+            missionReadiness: readiness,
+            optimalWindow: optWindow,
+            maxWind: maxW,
+            maxPrecip: maxP
+        };
+    }, [selectedDay]);
+
     // Fallback: Analysis Agent Commentary
     const agentCommentary = useMemo(() => {
         if (!selectedDay) return '';
@@ -977,6 +1054,103 @@ export default function Prediction() {
                                         <div className="chart-legend">
                                             <span className="legend-line hum" />
                                             <span>Humidity (%)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Section 3: Naval Mission Readiness Index */}
+                                <div className="naval-readiness-card">
+                                    <div className="naval-readiness-card__header">
+                                        <div className="naval-readiness-card__title-group">
+                                            <span className="naval-readiness-card__icon">⚓</span>
+                                            <div>
+                                                <h4 className="naval-readiness-card__title">Naval Mission Readiness Index</h4>
+                                                <p className="naval-readiness-card__subtitle">
+                                                    Strategic maritime deployment feasibility & marine stability index
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="naval-readiness-card__meta">
+                                            <div className="naval-meta-item">
+                                                <span className="label">Operation Location:</span>
+                                                <span className="val">{forecastData.name} ({forecastData.sys?.country})</span>
+                                            </div>
+                                            <div className="naval-meta-item">
+                                                <span className="label">Mission Date:</span>
+                                                <span className="val">{selectedDay.weekday}, {selectedDay.dayMonth}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="naval-readiness-card__body">
+                                        {/* Metric indicators grid */}
+                                        <div className="naval-metrics-grid">
+                                            <div className="naval-metric-card">
+                                                <span className="naval-metric-card__icon">📊</span>
+                                                <div className="naval-metric-card__info">
+                                                    <span className="label">Weather Stability</span>
+                                                    <span className="value">{weatherStability}%</span>
+                                                </div>
+                                                <div className="naval-metric-card__bar-wrap">
+                                                    <div className="naval-metric-card__bar-fill" style={{ width: `${weatherStability}%`, backgroundColor: weatherStability > 80 ? 'var(--color-success)' : weatherStability > 55 ? 'var(--color-warning)' : 'var(--color-danger)' }} />
+                                                </div>
+                                            </div>
+
+                                            <div className="naval-metric-card">
+                                                <span className="naval-metric-card__icon">🌊</span>
+                                                <div className="naval-metric-card__info">
+                                                    <span className="label">Sea State</span>
+                                                    <span className="value">{seaState}</span>
+                                                </div>
+                                                <p className="naval-metric-card__subtext">Based on wind speeds & swells</p>
+                                            </div>
+
+                                            <div className="naval-metric-card">
+                                                <span className="naval-metric-card__icon">👁️</span>
+                                                <div className="naval-metric-card__info">
+                                                    <span className="label">Visibility</span>
+                                                    <span className="value">{visibility}</span>
+                                                </div>
+                                                <p className="naval-metric-card__subtext">Atmospheric aerosol watch</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Readiness result banner */}
+                                        <div className={`naval-readiness-banner ${missionReadiness.toLowerCase()}`}>
+                                            <div className="naval-readiness-banner__status">
+                                                <span className="status-label">MISSION READINESS STATUS</span>
+                                                <span className="status-value">{missionReadiness}</span>
+                                            </div>
+                                            <div className="naval-readiness-banner__desc">
+                                                {missionReadiness === 'HIGH' && (
+                                                    <span>🟢 Safe marine operations. Atmospheric stability is optimal with favorable sea states and high horizontal visibility. Ideal window for all maritime missions.</span>
+                                                )}
+                                                {missionReadiness === 'MEDIUM' && (
+                                                    <span>🟡 Caution advised. Minor convective fluctuations or moderate wind swells detected. Standard missions are feasible with active monitoring.</span>
+                                                )}
+                                                {missionReadiness === 'LOW' && (
+                                                    <span>🔴 Critical alert. Elevated danger from severe wind speeds, high wave swells, or dense atmospheric interference. Mission deployment is suspended.</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Dynamic Operational Planning Assistance */}
+                                    <div className="naval-readiness-card__footer">
+                                        <h5 className="naval-footer-title">Tactical Guidance & Operational Windows</h5>
+                                        <div className="naval-guidance-grid">
+                                            <div className="guidance-item">
+                                                <span className="guidance-label">Optimal Operational Window</span>
+                                                <span className="guidance-value">{optimalWindow}</span>
+                                            </div>
+                                            <div className="guidance-item">
+                                                <span className="guidance-label">Max Gust Speed</span>
+                                                <span className="guidance-value">{maxWind.toFixed(1)} km/h</span>
+                                            </div>
+                                            <div className="guidance-item">
+                                                <span className="guidance-label">Precipitation Index</span>
+                                                <span className="guidance-value">{maxPrecip > 0 ? `${maxPrecip} mm` : 'Dry Conditions'}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

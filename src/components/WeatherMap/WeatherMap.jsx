@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import './WeatherMap.css';
+import CycloneThreatSystem from './CycloneThreatSystem';
 
 const PRESETS = [
     { label: 'India', lat: 22.5, lon: 78.9, zoom: 5 },
@@ -165,6 +166,9 @@ export default function WeatherMap() {
                     <span className="weather-map__info-value">ECMWF</span>
                 </div>
             </div>
+
+            {/* Cyclone Threat Alert System */}
+            <CycloneThreatSystem />
         </div>
     );
 }

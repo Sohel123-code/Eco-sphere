@@ -400,7 +400,7 @@ export default function App() {
                 onNavigate={handleNavigate}
             />
             <main className="main-content">
-                <Topbar onMenuClick={() => setSidebarOpen(true)} />
+                <Topbar onMenuClick={() => setSidebarOpen(true)} activePage={activePage} />
                 <PageContent activePage={activePage} />
             </main>
         </>

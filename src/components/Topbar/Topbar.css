@@ -1,19 +1,23 @@
+/* ============================================
+   Topbar Styles
+   ============================================ */
+
 .topbar {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     height: var(--topbar-height);
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-bottom: 1px solid transparent;
-    z-index: 100;
+    z-index: 200;
     display: flex;
     align-items: center;
     padding: 0 32px;
     gap: 20px;
-    transition: all var(--transition-base);
+    transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .topbar.scrolled {
@@ -21,6 +25,28 @@
     box-shadow: var(--shadow-sm);
 }
 
+/* ---- Ocean / Dashboard variant — dark glass over video ---- */
+.topbar.topbar--ocean {
+    background: rgba(2, 10, 26, 0.60) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+    box-shadow: none;
+}
+
+.topbar.topbar--ocean .topbar__brand {
+    color: #e0f2fe;
+}
+
+.topbar.topbar--ocean .topbar__hamburger span {
+    background: #7ecef0;
+}
+
+.topbar.topbar--ocean .topbar__hamburger:hover span {
+    background: #38bdf8;
+}
+
+/* ---- Hamburger button ---- */
 .topbar__hamburger {
     width: 40px;
     height: 40px;
@@ -37,6 +63,10 @@
     background: var(--color-bg-alt);
 }
 
+.topbar.topbar--ocean .topbar__hamburger:hover {
+    background: rgba(56, 189, 248, 0.12);
+}
+
 .topbar__hamburger span {
     display: block;
     width: 20px;
@@ -50,14 +80,10 @@
     background: var(--color-primary);
 }
 
-.topbar__hamburger:hover span:nth-child(1) {
-    transform: translateX(-2px);
-}
+.topbar__hamburger:hover span:nth-child(1) { transform: translateX(-2px); }
+.topbar__hamburger:hover span:nth-child(3) { transform: translateX(2px); }
 
-.topbar__hamburger:hover span:nth-child(3) {
-    transform: translateX(2px);
-}
-
+/* ---- Brand ---- */
 .topbar__brand {
     display: flex;
     align-items: center;
@@ -73,6 +99,7 @@
     height: 32px;
 }
 
+/* ---- Home-page nav ---- */
 .topbar__nav {
     display: flex;
     align-items: center;
@@ -129,12 +156,9 @@
     box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
 }
 
+/* ---- Responsive ---- */
 @media (max-width: 768px) {
-    .topbar {
-        padding: 0 16px;
-    }
+    .topbar { padding: 0 16px; }
     .topbar__nav,
-    .topbar__cta {
-        display: none;
-    }
+    .topbar__cta { display: none; }
 }
