@@ -25,9 +25,8 @@ export default function Hero() {
             <div ref={ref} className={`hero__content ${isInView ? 'visible' : ''}`}>
                 <div className="hero__badge">Agentic AI-Powered Platform</div>
                 <h1 className="hero__title">
-                    Climate Awareness &<br />
-                    <span className="hero__title-accent">Risk Assessment</span><br />
-                    
+                    Maritime Intelligence, Weather &<br />
+                    <span className="hero__title-accent">Threat Monitoring Platform</span><br />
                 </h1>
                 <p className="hero__subtitle">
                     Combining real-time weather data with multi-agent AI to analyze conditions,
